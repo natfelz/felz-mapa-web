@@ -120,6 +120,10 @@ function upgrade(v){
  if(!matching.length){ref.name=unique(ref.name);v.branches.push(ref);continue}
  for(let b of matching){
  let t=1-ref.initial,s=b.stores[t];
+ if(!b.videoLabels){b.videoLabels=true;
+ let base=b.stores[ref.initial],old=mapped(rec,true).stores[ref.initial];
+ if(JSON.stringify(base.items)===JSON.stringify(old.items))base.items=clone(ref.stores[ref.initial].items)
+ }
  if(!b.formatsReady&&!s.items.length&&!s.removed?.length&&!s.reserve?.length&&s.w===(t?12:8)&&s.d===(t?10:7)&&!s.aisles)b.stores[t]=clone(ref.stores[t]);
  b.formatsReady=true
  }}
@@ -172,13 +176,13 @@ function makeCopy(original){
 }
 on('saveCopy',()=>makeCopy(false));on('baseCopy',()=>makeCopy(true));
 
-function mapped(rec){
+function mapped(rec,legacy=false){
 let [zone,name,code,note,clips]=rec,[ww,dd,back,left,right,rows,side]=code.split(' '),w=+ww,d=+dd,items=[];
-let styles={C:['Coca-Cola','Refrescos',1,2.09],F:['Bebidas frías','Bebidas',1,2.03],V:['Vitrina','Bebidas',5,1.17],S:['Sabritas','Botanas',0,1.74],P:['Bimbo','Desayuno',0,1.65],L:['Vinos y licores','Licores',0,2],G:['Conservas','Abarrotes',0,1.8],A:['Despensa','Abarrotes',0,1.86],W:['Agua','Agua',0,1.48],R:['Reserva','Almacén',4,2.3],I:['Congelador','Helados',5,.94]};
+let observed=legacy?{}:([{"L": "Vinos en estante", "W": "Agua embotellada", "R": "Resguardo de cajas"}, {"S": "Dulces y botanas", "C": "Refrigerador individual"}, {"V": "Vitrina iluminada", "S": "Botanas en muro"}, {"V": "Vitrina curva", "W": "Garrafones", "S": "Cabecera de botanas"}, {"G": "Conservas", "V": "Vitrina de bebidas"}, {"I": "Congelador de helados", "F": "Frío de bebidas"}, {"W": "Agua en rack inclinado", "L": "Botellas en repisa"}, {"G": "Estante negro y rojo", "F": "Refrigerador azul"}, {"V": "Mostrador con productos"}, {"L": "Botellas sobre mostrador", "V": "Vitrina de caja"}, {"F": "Bebidas en frío", "I": "Congelador bajo"}, {"L": "Licorera de madera", "S": "Botanas en rack"}, {"V": "Vitrina de bebidas", "W": "Agua en paquetes"}, {"V": "Vitrina inclinada", "S": "Botanas junto a puerta"}, {"F": "Refrigerador azul", "C": "Frío rojo al fondo"}, {"R": "Reserva de costales", "F": "Refrigerador verde"}, {"L": "Licores detrás de caja", "V": "Vitrina iluminada"}, {"A": "Refrescos en anaquel", "S": "Botanas en rack"}, {"V": "Vitrina junto a microondas", "S": "Botanas junto a reja"}, {"W": "Exhibidor de agua", "L": "Vinos en repisa"}, {"L": "Botellas detrás de caja", "S": "Dulces colgantes"}, {"R": "Cajas de bebidas", "A": "Repisa de botellas"}, {"F": "Refrigerador abierto", "P": "Bimbo", "S": "Exhibidor de botanas"}, {"W": "Garrafones", "V": "Vitrina de dulces"}, {"V": "Vitrina bajo reja", "F": "Equipo de bebidas"}, {"S": "Botanas en muro verde", "A": "Estante de madera"}, {"I": "Congelador de acceso", "S": "Rack angosto de botanas"}, {"P": "Pan empacado", "A": "Sopas en repisa"}, {"V": "Vitrina con dulces", "L": "Botellas tras mostrador"}, {"I": "Congelador bajo", "G": "Abarrotes en góndola"}, {"W": "Paquetes de bebidas", "V": "Vitrina refrigerada"}, {"S": "Anaquel de botanas"}, {"L": "Botellas detrás de caja", "F": "Frío en línea"}, {"L": "Pasillo de licores", "F": "Frío con puertas de vidrio"}, {"V": "Vitrina lateral", "S": "Rack de dulces"}, {"G": "Estante de madera", "V": "Vitrina junto a reja"}, {"V": "Mostrador de dulces", "W": "Bebidas en piso"}, {"G": "Conservas en repisa", "L": "Botellas en muro"}, {"R": "Resguardo de cajas", "S": "Pasillo de botanas"}, {"L": "Licorera de madera", "S": "Dulces junto al frío"}, {"A": "Refrescos en anaquel", "S": "Botanas junto a básicos"}])[records.indexOf(rec)]||{};let styles={C:['Coca-Cola','Refrescos',1,2.09],F:['Bebidas frías','Bebidas',1,2.03],V:['Vitrina','Bebidas',5,1.17],S:['Sabritas','Botanas',0,1.74],P:['Bimbo','Desayuno',0,1.65],L:['Vinos y licores','Licores',0,2],G:['Conservas','Abarrotes',0,1.8],A:['Despensa','Abarrotes',0,1.86],W:['Agua','Agua',0,1.48],R:['Reserva','Almacén',4,2.3],I:['Congelador','Helados',5,.94]};
 function line(seq,start,span,r){
  let len=Math.min(1.85,span/seq.length),pad=(span-len*seq.length)/2;
  [...seq].forEach((key,i)=>{let [name,cat,k,h]=styles[key],u=start+pad+len*(i+.5),b=[.48,.78,0,0,.84,.69][k],a=round(len-.06);
- items.push({name,cat,k,h,a,b,x:round(!r?u:r===270?.09+b/2:w-.09-b/2),y:round(!r?.09+b/2:u),r,row:0,levels:k===5?3:k===1?5:4,doors:a>1.52?3:a>1?2:1})})}
+ items.push({name:observed[key]||name,cat,k,h,a,b,x:round(!r?u:r===270?.09+b/2:w-.09-b/2),y:round(!r?.09+b/2:u),r,row:0,levels:k===5?3:k===1?5:4,doors:a>1.52?3:a>1?2:1})})}
 line(back,.1,w-.2,0);line(left,1,d-2.26,270);line(right,1,d-2.26,90);
 if(+rows)for(let i=0;i<2;i++)items.push({name:i?'Bimbo':'Botanas',cat:i?'Desayuno':'Botanas',k:0,a:round(d*.39),b:.43,h:1.43,x:round(w/2+(i?.23:-.23)),y:d/2,r:i?270:90,row:1,levels:4});
 items.push({name:'Caja',cat:'Cobro',k:2,a:w===4?1.16:1.54,b:.71,h:1.03,x:side==='L'?.94:w-.94,y:d-.58,r:180,row:0});
@@ -356,8 +360,8 @@ let i=s.items.findIndex(p=>brand(p)===b&&[0,1,5].includes(p.k));if(i<0)return []
 let el=document.createElement('button');el.textContent=b;el.title='Ver '+b+' en detalle';el.onclick=()=>{sel=i;detail=true;topView=false;fit();ui()};return [el]}));
 $('area').textContent=round(s.w*s.d)+' m²';let br=branch(),rec=records.find(r=>r[4][0]===br.origin),video=rec&&br.initial===br.t;
 $('provenance').textContent=(video?'Boceto de video':br.pdf&&!br.t?'Propuesta piloto':'Simulación')+' · Medidas sin verificar';
-$('source').textContent=video?'Qué se ve en '+rec[1]:'Referencia del diseño';
-$('ref').textContent=video?rec[3]+' La geometría, el mobiliario adicional y el surtido son ilustrativos.':br.pdf&&!br.t?'Piloto Anzures, págs. 8 a 10. Propuesta sin aprobar, independiente del recorrido.':rec?'Formato alternativo independiente. El boceto de video está en '+(br.initial?'Minimarket':'Conveniencia')+'.':'Diseño editable con medidas ilustrativas.';
+$('source').textContent=video?'Qué se ve en '+rec[1]:rec?'Ver observaciones del recorrido':'Referencia del diseño';
+$('ref').textContent=video?rec[3]+' La geometría, el mobiliario adicional y el surtido son ilustrativos.':br.pdf&&!br.t?'Piloto Anzures, págs. 8 a 10. Propuesta sin aprobar, independiente del recorrido.':rec?rec[3]+' Esta simulación adapta el boceto de '+(br.initial?'Minimarket':'Conveniencia')+'.':'Diseño editable con medidas ilustrativas.';
 $('clips').textContent=video?'Zona '+rec[0]+' · Boceto ilustrativo':'';
 $('reset').textContent=video?'Restaurar boceto de video':rec?'Restaurar formato simulado':'Restaurar ejemplo';
 for(let id of ['w','d','x','y','a','b','h','name','cat'])$(id).value=o[id]??s[id];
